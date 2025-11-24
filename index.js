@@ -153,6 +153,83 @@
     updateSummary();
   }
 
+  // --- Math derivation rendering ---
+  function setMath(teamEl, kind, html) {
+    if (!teamEl) return;
+    const kinds = ["american", "decimal", "fractional"];
+    kinds.forEach((k) => {
+      const el = qs(`.math[data-math="${k}"]`, teamEl);
+      if (!el) return;
+      if (k === kind && html) {
+        el.style.display = "block";
+        el.innerHTML = html;
+      } else {
+        el.innerHTML = "";
+        el.style.display = "none";
+      }
+    });
+  }
+
+  function pctStr(p) {
+    return `${(p * 100).toFixed(1)}%`;
+  }
+
+  function buildAmericanMath(raw) {
+    const a = parseAmerican(raw);
+    if (!Number.isFinite(a)) return "";
+    if (a > 0) {
+      const d = 1 + a / 100;
+      const p = 1 / d;
+      return `
+        <div><code>p = 1 / (1 + A/100)</code></div>
+        <div><code>p = 1 / (1 + ${a}/100) = 1 / ${d.toFixed(2)}</code></div>
+        <div><code>p = ${(1 / d).toFixed(4)} = ${pctStr(p)}</code></div>
+      `;
+    } else {
+      const abs = Math.abs(a);
+      const p = abs / (abs + 100);
+      return `
+        <div><code>p = 1 / (1 + 100/|A|) = |A| / (100 + |A|)</code></div>
+        <div><code>p = ${abs} / (${100} + ${abs}) = ${abs} / ${abs + 100}</code></div>
+        <div><code>p = ${(p).toFixed(4)} = ${pctStr(p)}</code></div>
+      `;
+    }
+  }
+
+  function buildDecimalMath(raw) {
+    const d = parseDecimal(raw);
+    if (!(d > 1)) return "";
+    const p = 1 / d;
+    return `
+      <div><code>p = 1 / d</code></div>
+      <div><code>p = 1 / ${d.toFixed(2)} = ${(1 / d).toFixed(4)}</code></div>
+      <div><code>p = ${pctStr(p)}</code></div>
+    `;
+  }
+
+  function parseFractionParts(str) {
+    if (str == null) return null;
+    const s = String(str).trim();
+    const m = s.match(/^\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/);
+    if (!m) return null;
+    const num = Number(m[1]);
+    const den = Number(m[2]);
+    if (!(num > 0 && den > 0)) return null;
+    return { num, den };
+  }
+
+  function buildFractionalMath(raw) {
+    const parts = parseFractionParts(raw);
+    if (!parts) return "";
+    const { num, den } = parts;
+    const p = den / (num + den);
+    return `
+      <div><code>p = 1 / (1 + n/d) = d / (n + d)</code></div>
+      <div><code>p = ${den} / (${num} + ${den}) = ${den} / ${num + den}</code></div>
+      <div><code>p = ${(p).toFixed(4)} = ${pctStr(p)}</code></div>
+    `;
+  }
+
   function handleInput(e) {
     const input = e.target;
     const team = getTeam(input);
@@ -174,9 +251,26 @@
     if (data) {
       updateTeamOutputs(team, data, input);
       setInvalid(input, false);
+      // render math for source kinds
+      if (kind === "american") {
+        setMath(team, "american", buildAmericanMath(input.value));
+      } else if (kind === "decimal") {
+        setMath(team, "decimal", buildDecimalMath(input.value));
+      } else if (kind === "fractional") {
+        setMath(team, "fractional", buildFractionalMath(input.value));
+      } else {
+        // probability source; clear math blocks
+        setMath(team, null, "");
+      }
     } else {
       // invalid input; mark this field, don't change others
       setInvalid(input, true);
+      // hide math for this kind (or all if probability)
+      if (kind === "probability") {
+        setMath(team, null, "");
+      } else {
+        setMath(team, kind, "");
+      }
       updateSummary();
     }
   }
@@ -196,6 +290,8 @@
     const sumBEl = qs('#sumB');
     const sumTotalEl = qs('#sumTotal');
     const overroundBox = qs('#overround');
+    const houseBox = qs('#houseEdge');
+    const sumHouseEl = qs('#sumHouse');
 
     const pA = readTeamProbability(teamA);
     const pB = readTeamProbability(teamB);
@@ -204,6 +300,8 @@
     sumBEl.textContent = Number.isFinite(pB) ? `${(pB * 100).toFixed(2)}%` : '—';
 
     const total = (Number.isFinite(pA) ? pA : 0) + (Number.isFinite(pB) ? pB : 0);
+
+    // Overround display (sum of implied probabilities)
     if (Number.isFinite(total) && (Number.isFinite(pA) || Number.isFinite(pB))) {
       const pct = total * 100;
       sumTotalEl.textContent = `${pct.toFixed(2)}%`;
@@ -218,6 +316,26 @@
     } else {
       sumTotalEl.textContent = '—';
       overroundBox.classList.remove('ok', 'warn', 'bad');
+    }
+
+    // House Edge (bookmaker margin) only when both teams are present
+    if (Number.isFinite(pA) && Number.isFinite(pB)) {
+      const overroundPct = total * 100; // e.g., 104.72
+      const edgePct = Math.max(0, overroundPct - 100); // e.g., 4.72
+      sumHouseEl.textContent = `${edgePct.toFixed(2)}%`;
+
+      // Visual status thresholds for edge
+      houseBox.classList.remove('ok', 'warn', 'bad');
+      if (edgePct <= 2) {
+        houseBox.classList.add('ok');
+      } else if (edgePct <= 10) {
+        houseBox.classList.add('warn');
+      } else {
+        houseBox.classList.add('bad');
+      }
+    } else {
+      if (sumHouseEl) sumHouseEl.textContent = '—';
+      if (houseBox) houseBox.classList.remove('ok', 'warn', 'bad');
     }
   }
 

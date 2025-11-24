@@ -93,10 +93,26 @@
         input.invalid { border-color: var(--invalid); box-shadow: 0 0 0 3px rgba(239,68,68,0.15); }
         .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
 
+                .math {
+                    display: none;
+                    color: var(--muted);
+                    font-size: 12px;
+                    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+                    background: rgba(11, 18, 32, 0.6);
+                    border-left: 3px solid rgba(56,189,248,0.5);
+                    padding: 6px 10px;
+                    border-radius: 6px;
+                    margin: 6px 0 0 0;
+                    line-height: 1.4;
+                    white-space: normal;
+                    word-break: break-word;
+                }
+                .math code { color: #cbd5e1; }
+
         .summary {
             margin: 20px 0 0;
             display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-columns: repeat(4, 1fr);
             gap: 12px;
             align-items: center;
         }
@@ -112,9 +128,9 @@
         }
         .badge strong { color: var(--text); }
         .badge span { color: var(--muted); }
-        .overround.ok { border-color: rgba(34,197,94,0.55); }
-        .overround.warn { border-color: rgba(245,158,11,0.55); }
-        .overround.bad { border-color: rgba(239,68,68,0.55); }
+        .overround.ok, .edge.ok { border-color: rgba(34,197,94,0.55); }
+        .overround.warn, .edge.warn { border-color: rgba(245,158,11,0.55); }
+        .overround.bad, .edge.bad { border-color: rgba(239,68,68,0.55); }
 
         footer { color: var(--muted); font-size: 12px; text-align: center; padding: 20px; }
         a { color: var(--accent); text-decoration: none; }
@@ -139,14 +155,19 @@
                     <label for="americanA">American (e.g., -120 or +150)</label>
                     <input id="americanA" class="american" type="text" inputmode="numeric" placeholder="-120" />
                 </div>
+                <div class="math" aria-live="polite" data-math="american"></div>
+                
                 <div class="row">
                     <label for="decimalA">Decimal (e.g., 1.83)</label>
                     <input id="decimalA" class="decimal" type="text" inputmode="decimal" placeholder="1.83" />
                 </div>
+                <div class="math" aria-live="polite" data-math="decimal"></div>
+                
                 <div class="row">
                     <label for="fractionalA">Fractional (e.g., 5/4)</label>
                     <input id="fractionalA" class="fractional" type="text" placeholder="5/4" />
                 </div>
+                <div class="math" aria-live="polite" data-math="fractional"></div>
                 <div class="row">
                     <label for="probA">Implied Probability (%)</label>
                     <input id="probA" class="probability" type="text" inputmode="decimal" placeholder="54.6" />
@@ -163,14 +184,19 @@
                     <label for="americanB">American (e.g., -110 or +200)</label>
                     <input id="americanB" class="american" type="text" inputmode="numeric" placeholder="-110" />
                 </div>
+                <div class="math" aria-live="polite" data-math="american"></div>
+                
                 <div class="row">
                     <label for="decimalB">Decimal (e.g., 2.10)</label>
                     <input id="decimalB" class="decimal" type="text" inputmode="decimal" placeholder="2.10" />
                 </div>
+                <div class="math" aria-live="polite" data-math="decimal"></div>
+                
                 <div class="row">
                     <label for="fractionalB">Fractional (e.g., 2/1)</label>
                     <input id="fractionalB" class="fractional" type="text" placeholder="2/1" />
                 </div>
+                <div class="math" aria-live="polite" data-math="fractional"></div>
                 <div class="row">
                     <label for="probB">Implied Probability (%)</label>
                     <input id="probB" class="probability" type="text" inputmode="decimal" placeholder="47.6" />
@@ -185,8 +211,11 @@
             <div class="badge">
                 <strong>Team B:</strong> <span id="sumB">—</span>
             </div>
-            <div id="overround" class="badge overround">
+            <div id="overround" class="badge overround" title="Sum of implied probabilities (market overround)">
                 <strong>Overround:</strong> <span id="sumTotal">—</span>
+            </div>
+            <div id="houseEdge" class="badge edge" title="Bookmaker margin (overround - 100%)">
+                <strong>House Edge:</strong> <span id="sumHouse">—</span>
             </div>
         </div>
     </div>
